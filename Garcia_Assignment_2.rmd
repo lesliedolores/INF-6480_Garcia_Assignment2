@@ -1,0 +1,98 @@
+---
+title: "Garcia_Assignment_2"
+author: "Leslie Garcia" 
+output: html_document
+date: "2025-11-04"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+Install library , uncomment if yoy need to install the packages first 
+```{r}
+#install.packages("tidyverse") #comment again when installed
+#install.packages("here") #comment again when installed
+```
+
+Load library
+```{r}
+library(tidyverse)
+library(here)
+```
+
+Read data 
+```{r}
+imdb <- read.csv(here("data","imdb_top_movies.csv"))
+```
+
+Glimpse(imdb) in the console to view the data. 
+#Research Question: Do average IMDb ratings differ significantly by movie genres?
+
+#Hypothesese: 
+Null Hypothesis: There is no difference in mean IMDb rating among genres.
+Alternative Hypothesis: At least one genre has a different mean IMDb rating. 
+
+----
+Clean data to keep only one genre by movie (instead of multiple)
+```{r}
+# keep only the first listed genre from each movie listed
+imdb <- imdb %>%
+  mutate(Primary_Genre = trimws(sub(",.*", "", Genres)))
+
+#confirm unique genres
+unique(imdb$Primary_Genre)
+```
+
+
+ANOVA (Analysis of Variance) test - Here, we will compare the ratings by genres across various genres using ANOVA. Run the code block below.
+```{r}
+
+#treat each category in the column as a group instead of text or number
+imdb$Primary_Genre <- as.factor(imdb$Primary_Genre)
+# Perform ANOVA
+anoval_result <- aov(Rating ~ Primary_Genre, data = imdb)
+# Display the summary of the ANOVA test
+summary(anoval_result)
+
+
+```
+The p-value is 0.325 is greater than than 0.05 (0.325>0.05), meaning we do not have enough evidence
+to reject the null hypothesis 
+Check group means 
+```{r}
+imdb %>%
+  group_by(Primary_Genre) %>%
+  summarise(
+    mean_rating = mean(Rating, na.rm = TRUE),
+    sd_rating = sd(Rating, na.rm = TRUE),
+    n = n()
+  )
+```
+
+#Compute the 95% confidence intervals for mean IMDb ratings by genre:
+```{r}
+imdb %>%
+  summarise( 
+    mean_rating = mean(Rating, na.rm =TRUE),
+    sd_rating = sd(Rating, na.rm = TRUE),
+    n = n(),
+    se = sd_rating / sqrt(n),
+    ci_lower = mean_rating - qt(0.975, n - 1) * se,
+    ci_upper = mean_rating + qt(0.975, n - 1) * se
+  )
+             
+```
+
+#Visualization
+In this visualization, we can see that it visualizes genre differences. Run the code block below.
+```{r}
+ggplot(imdb, aes(x = Primary_Genre, y = Rating, fill = Primary_Genre)) +
+  geom_boxplot() +
+  theme_minimal() +
+  labs(title = "IMDb Ratings by Genre",
+       x = "Genre",
+       y = "IMDb Rating") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
